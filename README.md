@@ -119,3 +119,68 @@ Bài học kỹ thuật: đừng sửa code React kiểu `return{...}return` —
 Và đừng ép component React render khác file đã lưu — React sẽ báo #418 và
 có thể crash cả trang; muốn thêm nút riêng thì chèn bằng script sau khi
 trang đã tải xong.
+
+## Đợt sửa 01/12/2026 — 6 điểm theo yêu cầu (fix12.py)
+
+1. **Nhạc tự phát:** trình duyệt chặn tự phát nhạc có tiếng khi chưa có thao
+   tác nào, nên không ép phát trước khi chạm được. Cách làm: script nhạc
+   thử phát ngay khi mở trang, nếu bị chặn thì phát ở lần chạm/động đầu tiên
+   (thường là nút "Mở thiệp") — với người xem thì như vừa mở thiệp là nhạc
+   lên. Nút nhạc vẫn bật/tắt bình thường; bấm để dừng thì không tự phát lại.
+2. **Xóa header:** ẩn toàn bộ khối hero trên cùng (`WELCOME TO OUR WEDDING`
+   + tên cô dâu chú rể + `LOVE NEVER FAILS`) bằng CSS. Thiệp mở ra bắt đầu
+   thẳng từ thanh `THÔNG TIN LỄ CƯỚI`. (Lưu ý: đây là cách hiểu "xóa
+   header" = ẩn cả khối hero; nếu chỉ muốn bỏ dòng tiếng Anh thì báo lại.)
+3. **Xóa footer mẫu thiệp khi xem điện thoại:** ẩn chân trang (dấu ♡) trên
+   màn hình nhỏ (≤768px) bằng media query; trên máy tính footer vẫn hiện.
+4. **Album xuống dưới THÔNG TIN TIỆC CƯỚI:** dùng CSS `order` trên
+   container flex của template — khối Tiệc cưới (6,7) giữ order 0 nên lên
+   trước, Album (4,5) order 1, các khối sau (8–12) order 2.
+5. **Nút xóa lưu bút:** mỗi lời chúc có thêm nút "Xóa" (chữ đỏ, góc dưới
+   phải của thẻ lời chúc). Bấm thì xóa lời chúc khỏi localStorage và khỏi
+   danh sách ngay, tải lại trang vẫn mất. Chỉ xóa được lời chúc lưu local
+   (trên bản file:// toàn bộ lời chúc đều local). Gửi lời chúc mới vẫn chạy
+   như cũ.
+6. **Thông tin ngày 28 lên block THÔNG TIN LỄ CƯỚI:** khối ngày 28 (11:00,
+   Thứ Hai 28 Tháng 12, 2026, dòng âm lịch) được chuyển khỏi khối Tiệc cưới
+   và đặt ngay dưới tên cô dâu chú rể ("Cao Sơn & Phương Thảo") trong khối
+   Lễ cưới. Khối Tiệc cưới chỉ còn ngày 27 (15:30 Chủ nhật 27/12); đếm
+   ngược và lịch tháng 12 (tim cả 27 & 28) vẫn ở khối Tiệc cưới.
+
+Bài học kỹ thuật: đừng chèn/xóa node trong cây React rồi hy vọng nó ở yên —
+React vẽ lại là nó xóa node lạ (kể cả node clone). Muốn thêm nội dung vào
+một khối React thì chèn bằng script sau khi trang tải xong kèm kiểm tra
+định kỳ để chèn lại khi bị vẽ lại xóa mất; muốn ẩn một khối React thì dùng
+CSS `display:none` (DOM vẫn khớp file đã lưu nên không lỗi hydration).
+Nút xóa lưu bút phải đi qua đúng luồng cập nhật của React (gọi
+`onCommentsUpdate` kèm marker để hàm xử lý ở renderer xóa khỏi
+localStorage + state), chứ không chỉ xóa node DOM — xóa DOM thì React vẽ
+lại là lời chúc hiện lại.
+
+## Đợt sửa 01/12/2026 — 3 điểm theo phản hồi (fix13.py)
+
+1. **Khôi phục trang bìa:** fix12 hiểu sai "xóa header" nên đã ẩn cả khối
+   hero (WELCOME TO OUR WEDDING + tên cô dâu chú rể + ảnh cưới) — đó chính
+   là trang bìa. Đã bỏ luật ẩn header, trang bìa hiện lại như cũ.
+2. **Xóa thanh "Mẫu Thiệp" đen dưới cùng:** đó là thanh điều hướng dưới của
+   app ChungDoi (`<nav class="fixed bottom-0 ...">`, 3 mục Mẫu Thiệp /
+   Thiệp của tôi / Khách mời), không phải `<footer>` (dấu ♡) đã ẩn ở fix12.
+   Nay ẩn luôn thanh này bằng CSS trên mọi màn hình.
+3. **Thêm chữ "Lễ Thành Hôn" trước 11:00:** trong khối Lễ cưới, ngay dưới
+   tên "Cao Sơn & Phương Thảo" và ngay trước giờ 11:00, thêm dòng chữ
+   "LỄ THÀNH HÔN" (chữ hoa, căn giữa, cùng kiểu chữ với khối Lễ cưới).
+
+## Đợt sửa 01/12/2026 — nhạc phát duplicate 2 lần (fix14.py)
+
+Nguyên nhân: `ensureAudio()` chỉ tìm audio trong DOM (`getElementById`).
+Khi React (hydration/re-render) gỡ audio khỏi DOM, hàm này tạo mới một
+audio khác trong khi audio cũ (biến `audio` vẫn giữ) có thể vẫn đang phát
+→ hai audio cùng phát một bài → nghe chồng nhau. Trên máy user (điện
+thoại thật) thời điểm hydration khác sandbox nên lỗi này mới lộ ra.
+
+Sửa: chỉ dùng duy nhất một audio — nếu audio cũ bị gỡ khỏi DOM thì gắn
+lại chính audio đó (không tạo mới); trước khi phát, dừng mọi audio khác
+đang phát (kể cả audio gốc của ChungDoi nếu nó bắt đầu chạy). Nút bấm
+cũng dùng lại nút cũ nếu bị gỡ khỏi DOM. Đã kiểm chứng bằng cách gỡ audio
+đang phát khỏi DOM rồi đợi interval chạy lại: audio gắn lại đúng là cùng
+một element, phát tiếp liền mạch (không tạo mới, không phát chồng).
